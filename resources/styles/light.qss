@@ -1,0 +1,122 @@
+/* AcrobatX PDF Studio - Light theme */
+
+QWidget {
+    background-color: #f5f5f6;
+    color: #232326;
+    font-size: 9pt;
+}
+
+QMainWindow, QDialog {
+    background-color: #f5f5f6;
+}
+
+QMenuBar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #d8d8dc;
+    padding: 2px;
+}
+
+QMenuBar::item:selected {
+    background-color: #ececf0;
+}
+
+QMenu {
+    background-color: #ffffff;
+    border: 1px solid #d8d8dc;
+}
+
+QMenu::item:selected {
+    background-color: #c62828;
+    color: #ffffff;
+}
+
+QToolBar {
+    background-color: #ffffff;
+    border-bottom: 1px solid #d8d8dc;
+    spacing: 4px;
+    padding: 3px;
+}
+
+QToolButton:hover, QPushButton:hover {
+    background-color: #ececf0;
+}
+
+QPushButton {
+    background-color: #ffffff;
+    border: 1px solid #c9c9cf;
+    border-radius: 3px;
+    padding: 4px 12px;
+}
+
+QPushButton:pressed {
+    background-color: #dcdce2;
+}
+
+QTabWidget::pane {
+    border-top: 1px solid #d8d8dc;
+}
+
+QTabBar::tab {
+    background-color: #ececf0;
+    border: 1px solid #d8d8dc;
+    border-bottom: none;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    padding: 5px 12px;
+    margin-right: 2px;
+}
+
+QTabBar::tab:selected {
+    background-color: #ffffff;
+    border-top: 2px solid #c62828;
+}
+
+QDockWidget::title {
+    background-color: #ececf0;
+    padding: 4px 8px;
+    border-bottom: 1px solid #d8d8dc;
+}
+
+QStatusBar {
+    background-color: #ffffff;
+    border-top: 1px solid #d8d8dc;
+}
+
+QSpinBox, QComboBox, QLineEdit {
+    background-color: #ffffff;
+    border: 1px solid #c9c9cf;
+    border-radius: 3px;
+    padding: 3px 6px;
+}
+
+#findBar {
+    background-color: #ffffff;
+    border-top: 1px solid #d8d8dc;
+}
+
+QListWidget, QTreeWidget {
+    background-color: #ffffff;
+    border: none;
+}
+
+QListWidget::item:selected, QTreeWidget::item:selected {
+    background-color: #c62828;
+    color: #ffffff;
+}
+
+QScrollBar:vertical, QScrollBar:horizontal {
+    background-color: #f0f0f2;
+    width: 12px;
+    height: 12px;
+}
+
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background-color: #c0c0c8;
+    border-radius: 3px;
+    min-height: 24px;
+    min-width: 24px;
+}
+
+QScrollBar::handle:hover {
+    background-color: #a8a8b2;
+}

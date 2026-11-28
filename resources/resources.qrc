@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="icons/app/acrobatx.ico">icons/app/acrobatx.ico</file>
+        <file alias="icons/app/acrobatx-16.png">icons/app/acrobatx-16.png</file>
+        <file alias="icons/app/acrobatx-32.png">icons/app/acrobatx-32.png</file>
+        <file alias="icons/app/acrobatx-256.png">icons/app/acrobatx-256.png</file>
+        <file alias="styles/light.qss">styles/light.qss</file>
+        <file alias="styles/dark.qss">styles/dark.qss</file>
+    </qresource>
+</RCC>

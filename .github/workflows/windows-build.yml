@@ -1,0 +1,160 @@
+name: Windows Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  MUPDF_VERSION: 1.24.11
+  MUPDF_SHA256: 191227b96775f6705ef7d9551187511932b519273b34535a331491cf7d98163f
+  QT_VERSION: 5.12.12
+
+jobs:
+  windows:
+    name: Windows ${{ matrix.arch }} build
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            qt_arch: win64_mingw73
+            qt_tool_variant: qt.tools.win64_mingw730
+            mingw_dir: mingw730_64
+          - arch: x86
+            qt_arch: win32_mingw73
+            qt_tool_variant: qt.tools.win32_mingw730
+            mingw_dir: mingw730_32
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Qt ${{ env.QT_VERSION }} (${{ matrix.qt_arch }})
+        shell: pwsh
+        run: |
+          python -m pip install --quiet aqtinstall==3.1.18
+          python -m aqt install-qt windows desktop ${{ env.QT_VERSION }} ${{ matrix.qt_arch }} --outputdir D:\Qt
+          python -m aqt install-tool windows desktop tools_mingw ${{ matrix.qt_tool_variant }} --outputdir D:\Qt
+          echo "QTDIR=D:\Qt\${{ env.QT_VERSION }}\${{ matrix.qt_arch }}" | Out-File -FilePath $env:GITHUB_ENV -Append
+          echo "MINGW=D:\Qt\Tools\${{ matrix.mingw_dir }}" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Download MuPDF ${{ env.MUPDF_VERSION }} source (pinned)
+        shell: pwsh
+        run: |
+          $url = "https://www.mupdf.com/downloads/archive/mupdf-$($env:MUPDF_VERSION)-source.tar.gz"
+          Invoke-WebRequest -Uri $url -OutFile mupdf.tar.gz
+          $hash = (Get-FileHash mupdf.tar.gz -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:MUPDF_SHA256) { throw "MuPDF checksum mismatch: $hash" }
+          tar -xzf mupdf.tar.gz
+          echo "MUPDF=$PWD\mupdf-$($env:MUPDF_VERSION)-source" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Set up MSYS2 make for MuPDF
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MSYS
+          update: false
+          install: make
+          path-type: inherit
+
+      - name: Build MuPDF static libraries
+        shell: msys2 {0}
+        run: |
+          cd "$(cygpath -u "$MUPDF")"
+          make -j4 shared=no HAVE_X11=no HAVE_GLUT=no HAVE_LEPTONICA=no HAVE_TESSERACT=no libs
+          mkdir -p lib
+          cp build/release/libmupdf.a lib/
+          cp build/release/libmupdf-third.a lib/
+
+      - name: Configure application (CMake)
+        shell: pwsh
+        run: |
+          $env:Path = "$env:MINGW\bin;$env:QTDIR\bin;$env:Path"
+          cmake -S . -B build -G "MinGW Makefiles" `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$env:QTDIR" `
+            -DCMAKE_MAKE_PROGRAM="$env:MINGW\bin\mingw32-make.exe" `
+            -DMUPDF_ROOT="$env:MUPDF"
+
+      - name: Build application
+        shell: pwsh
+        run: |
+          $env:Path = "$env:MINGW\bin;$env:QTDIR\bin;$env:Path"
+          cmake --build build -j 4
+
+      - name: Run unit tests
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $env:Path = "$env:MINGW\bin;$env:QTDIR\bin;$env:Path"
+          ctest --test-dir build --output-on-failure
+
+      - name: Deploy Qt runtime DLLs
+        shell: pwsh
+        run: |
+          $env:Path = "$env:MINGW\bin;$env:QTDIR\bin;$env:Path"
+          New-Item -ItemType Directory -Force -Path stage/bin | Out-Null
+          Copy-Item build/AcrobatX.exe stage/bin/
+          windeployqt --release --no-translations --no-angle --no-opengl-sw --no-system-d3d-compiler --dir stage/bin stage/bin/AcrobatX.exe
+          Copy-Item LICENSE -Destination stage/
+          Copy-Item THIRD_PARTY_NOTICES.md -Destination stage/
+          Copy-Item README.md -Destination stage/
+          New-Item -ItemType File -Path stage/bin/portable.ini | Out-Null
+
+      - name: Build Inno Setup installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --version=6.2.2 --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppArch=${{ matrix.arch }} /DBinDir="$PWD\stage\bin" installer/acrobatx.iss
+          Move-Item installer/AcrobatX-PDF-Studio-Setup-${{ matrix.arch }}.exe .
+
+      - name: Create portable ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path stage/* -DestinationPath AcrobatX-PDF-Studio-Portable-${{ matrix.arch }}.zip
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AcrobatX-${{ matrix.arch }}
+          path: |
+            AcrobatX-PDF-Studio-Setup-${{ matrix.arch }}.exe
+            AcrobatX-PDF-Studio-Portable-${{ matrix.arch }}.zip
+          if-no-files-found: error
+
+  linux-check:
+    name: Linux compile check and tests
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglib2.0-dev
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        run: |
+          python -m pip install --quiet aqtinstall==3.1.18
+          python -m aqt install-qt linux desktop ${{ env.QT_VERSION }} gcc_64 --outputdir /opt/qt
+
+      - name: Download and build MuPDF
+        run: |
+          curl -fsSL -o mupdf.tar.gz "https://www.mupdf.com/downloads/archive/mupdf-${MUPDF_VERSION}-source.tar.gz"
+          echo "${MUPDF_SHA256}  mupdf.tar.gz" | sha256sum -c -
+          tar -xzf mupdf.tar.gz
+          cd mupdf-${MUPDF_VERSION}-source
+          make -j"$(nproc)" shared=no HAVE_X11=no HAVE_GLUT=no libs
+          mkdir -p lib && cp build/release/*.a lib/
+
+      - name: Build and test
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH=/opt/qt/5.12.12/gcc_64 \
+            -DMUPDF_ROOT="$PWD/mupdf-${MUPDF_VERSION}-source"
+          cmake --build build -j"$(nproc)"
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
