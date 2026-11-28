@@ -4,9 +4,11 @@
 
 #include <QSettings>
 #include <QApplication>
+#include <QDir>
 
 #include <windows.h>
 #include <shellapi.h>
+#include <shlobj.h>
 
 namespace {
 
