@@ -78,6 +78,15 @@ jobs:
           python -m pip install --quiet Pillow==10.4.0
           python tools/generate_icons.py
 
+      - name: Diagnose tool versions and Qt layout
+        shell: pwsh
+        run: |
+          cmake --version
+          Get-ChildItem "$env:QTDIR" | Select-Object -ExpandProperty Name
+          Write-Host "--- lib/cmake ---"
+          if (Test-Path "$env:QTDIR\lib\cmake") { Get-ChildItem "$env:QTDIR\lib\cmake" | Select-Object -First 40 -ExpandProperty Name }
+          else { Write-Host "NO lib/cmake DIRECTORY" }
+
       - name: Configure application (CMake)
         shell: pwsh
         run: |
