@@ -62,6 +62,10 @@ jobs:
       - name: Build MuPDF static libraries
         shell: msys2 {0}
         run: |
+          export PATH="$(cygpath -u "$MINGW")/bin:$PATH"
+          export CC="$(command -v gcc)"
+          export CXX="$(command -v g++)"
+          echo "Using compiler: $($(command -v gcc) -dumpversion) $(command -v gcc)"
           cd "$(cygpath -u "$MUPDF")"
           make -j4 shared=no HAVE_X11=no HAVE_GLUT=no HAVE_LEPTONICA=no HAVE_TESSERACT=no libs
           mkdir -p lib
