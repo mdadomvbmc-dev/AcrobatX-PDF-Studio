@@ -22,7 +22,8 @@ How to use: run the applicable section, mark ✅/❌/N-A, and note issues. A ❌
 | # | Test | Result | Notes |
 |---|---|---|---|
 | 2.1 | Open a small PDF (double-click in app, File→Open, drag onto window, command line) | | |
-| 2.2 | Open 3 PDFs — separate tabs, switching works | | |
+| 2.2 | Open 3 PDFs — separate tabs in ONE window, switching works | | |
+| 2.2b | With the app already open, double-click another PDF in Explorer — it must open as a new tab in the existing window, not a second window | | |
 | 2.3 | Page navigation: toolbar prev/next, page box, thumbnails, outline, Home/End | | |
 | 2.4 | Zoom 25%→6400%: toolbar buttons, percentage box, Ctrl+wheel | | |
 | 2.5 | Fit Page / Fit Width behave at small and large windows | | |
@@ -91,3 +92,5 @@ How to use: run the applicable section, mark ✅/❌/N-A, and note issues. A ❌
 - Two-page mode is page-pair only (no continuous two-up).
 - Annotation set: highlight/underline/strikeout/squiggly/sticky note only (no shapes, no free text).
 - No page-reorder UI (use extract to achieve reordering).
+- Single-instance forwarding uses a per-user named pipe; if a stale instance hangs, a new
+  launch may open its own window (no data loss).

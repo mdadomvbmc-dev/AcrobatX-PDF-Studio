@@ -24,7 +24,7 @@ endif()
 # Qt
 # ---------------------------------------------------------------------------
 set(QT_MIN_VERSION "5.12")
-find_package(Qt5 ${QT_MIN_VERSION} REQUIRED COMPONENTS Widgets PrintSupport Test)
+find_package(Qt5 ${QT_MIN_VERSION} REQUIRED COMPONENTS Widgets PrintSupport Network Test)
 
 # ---------------------------------------------------------------------------
 # MuPDF (static libraries built from the pinned source release)
@@ -64,6 +64,7 @@ endforeach()
 set(ACROBATX_SOURCES
     src/main.cpp
     src/app/Application.cpp
+    src/app/SingleInstance.cpp
     src/settings/Settings.cpp
     src/utilities/Paths.cpp
     src/utilities/PageGeometry.cpp
@@ -81,6 +82,7 @@ set(ACROBATX_SOURCES
 
 set(ACROBATX_HEADERS
     src/app/Application.h
+    src/app/SingleInstance.h
     src/settings/Settings.h
     src/utilities/Paths.h
     src/utilities/PageGeometry.h
@@ -118,6 +120,7 @@ target_include_directories(AcrobatX PRIVATE
 target_link_libraries(AcrobatX PRIVATE
     Qt5::Widgets
     Qt5::PrintSupport
+    Qt5::Network
     ${MUPDF_LIB}
     ${MUPDF_THIRD_LIB}
 )

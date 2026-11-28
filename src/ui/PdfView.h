@@ -57,6 +57,8 @@ public:
     void setCacheBudgetBytes(qint64 bytes);
     void setHandToolEnabled(bool enabled);
 
+    void selectAllText();
+
     void reloadLayout();
 
 signals:
@@ -108,6 +110,10 @@ private:
     void extractSelection();
     void paintPage(QPainter &painter, const geometry::PageSlot &slot);
     void paintOverlays(QPainter &painter, const geometry::PageSlot &slot);
+    const geometry::PageSlot *slotForPage(int page) const;
+    QPointF pageToViewPoint(const geometry::PageSlot &slot, const QPointF &pagePoint) const;
+    QRectF pageToViewRect(const geometry::PageSlot &slot, const QRectF &pageRect) const;
+    QPointF viewToPagePoint(const geometry::PageSlot &slot, const QPointF &viewPoint) const;
 
     std::shared_ptr<pdf::Document> m_document;
     geometry::ViewMode m_viewMode = geometry::ViewMode::Continuous;

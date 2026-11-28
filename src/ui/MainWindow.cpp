@@ -140,6 +140,17 @@ void MainWindow::buildChrome()
             view->setFocus();
     });
 
+    m_presentationOverlay = new QLabel(m_tabs);
+    m_presentationOverlay->setAlignment(Qt::AlignCenter);
+    m_presentationOverlay->setStyleSheet(
+        QStringLiteral("background: rgba(35, 35, 39, 190);"
+                       "color: #f5f5f7; border-radius: 6px; padding: 4px 14px;"
+                       "font-size: 13pt;"));
+    m_presentationOverlay->hide();
+    m_presentationOverlayTimer.setSingleShot(true);
+    connect(&m_presentationOverlayTimer, &QTimer::timeout,
+            m_presentationOverlay, &QLabel::hide);
+
     auto *centralLayout = new QVBoxLayout;
     centralLayout->setContentsMargins(0, 0, 0, 0);
     centralLayout->setSpacing(0);
@@ -175,6 +186,7 @@ void MainWindow::buildPanels()
     m_searchDock->setObjectName(QStringLiteral("searchDock"));
     m_searchDock->setWidget(m_searchResults);
     addDockWidget(Qt::LeftDockWidgetArea, m_searchDock);
+    tabifyDockWidget(m_outlineDock, m_searchDock);
     m_searchDock->hide();
 
     connect(m_thumbnails, &ThumbnailsPanel::pageSelected, this, [this](int page) {
@@ -254,7 +266,10 @@ void MainWindow::buildMenus()
     });
     QAction *selectAll = editMenu->addAction(tr("Select &All"));
     selectAll->setShortcut(QKeySequence::SelectAll);
-    connect(selectAll, &QAction::triggered, this, [this] { /* selection is drag-based */ });
+    connect(selectAll, &QAction::triggered, this, [this] {
+        if (PdfView *view = currentView())
+            view->selectAllText();
+    });
 
     QAction *find = editMenu->addAction(tr("&Find..."));
     find->setShortcut(QKeySequence::Find);
@@ -543,6 +558,19 @@ void MainWindow::buildToolbar()
 // ---------------------------------------------------------------------------
 // Document handling
 // ---------------------------------------------------------------------------
+void MainWindow::openFiles(const QStringList &paths)
+{
+    int opened = 0;
+    for (const QString &path : paths) {
+        if (openFile(path, false))
+            ++opened;
+    }
+    if (opened > 0) {
+        raise();
+        activateWindow();
+    }
+}
+
 bool MainWindow::openFile(const QString &path, bool activate)
 {
     const QFileInfo info(path);
@@ -865,6 +893,28 @@ void MainWindow::onCurrentPageChanged(int page)
     Q_UNUSED(blocker);
     m_pageBox->setValue(page + 1);
     updateStatusBar();
+    updatePresentationOverlay(page);
+}
+
+void MainWindow::updatePresentationOverlay(int page)
+{
+    if (!m_presentationOverlay)
+        return;
+    PdfView *view = currentView();
+    if (!isFullScreen() || !view || !view->document()) {
+        m_presentationOverlay->hide();
+        return;
+    }
+    m_presentationOverlay->setText(tr("%1 / %2")
+                                       .arg(page + 1)
+                                       .arg(view->document()->pageCount()));
+    const QSize size = m_presentationOverlay->sizeHint();
+    m_presentationOverlay->setGeometry(
+        (width() - size.width()) / 2, height() - size.height() - 48,
+        size.width() + 24, size.height() + 8);
+    m_presentationOverlay->show();
+    m_presentationOverlay->raise();
+    m_presentationOverlayTimer.start(1600);
 }
 
 void MainWindow::onZoomChanged(qreal zoom)
@@ -891,6 +941,8 @@ void MainWindow::togglePresentationMode()
         m_toolbar->show();
         statusBar()->show();
         m_thumbnailsDock->show();
+        if (m_presentationOverlay)
+            m_presentationOverlay->hide();
     } else {
         if (PdfView *view = currentView())
             view->setViewMode(geometry::ViewMode::SinglePage);
@@ -973,8 +1025,16 @@ void MainWindow::rebuildRecentMenu()
 
 void MainWindow::updateStatusBar()
 {
-    if (PdfView *view = currentView())
-        m_modeLabel->setText(activeModeLabel(view));
+    PdfView *view = currentView();
+    if (!view || !view->document()) {
+        m_statusLabel->setText(tr("Ready"));
+        m_modeLabel->setText(QString());
+        return;
+    }
+    m_statusLabel->setText(tr("Page %1 of %2")
+                               .arg(view->currentPage() + 1)
+                               .arg(view->document()->pageCount()));
+    m_modeLabel->setText(activeModeLabel(view));
 }
 
 void MainWindow::updateToolbarState()

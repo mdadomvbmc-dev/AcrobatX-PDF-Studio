@@ -6,7 +6,6 @@
 #include <QEvent>
 #include <QFileOpenEvent>
 #include <QFile>
-#include <QFileInfo>
 #include <QStyleFactory>
 
 Application::Application(int &argc, char **argv)
@@ -38,19 +37,6 @@ void Application::applyTheme()
         setStyle(QStyleFactory::create(QStringLiteral("windowsvista")));
     }
     setStyleSheet(styleSheet);
-}
-
-void Application::openFilesFromCommandLine()
-{
-    QStringList files;
-    const QStringList args = arguments().mid(1);
-    for (const QString &arg : args) {
-        if (QFileInfo(arg).suffix().compare(QStringLiteral("pdf"), Qt::CaseInsensitive) == 0
-            || QFile::exists(arg))
-            files.append(arg);
-    }
-    if (!files.isEmpty())
-        emit filesRequested(files);
 }
 
 bool Application::event(QEvent *event)

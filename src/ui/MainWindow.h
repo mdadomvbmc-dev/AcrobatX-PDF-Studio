@@ -6,6 +6,7 @@
 #include <QListWidget>
 #include <QPointer>
 #include <QProgressDialog>
+#include <QTimer>
 
 #include "pdf/PdfEngine.h"
 #include "settings/Settings.h"
@@ -34,6 +35,7 @@ public:
     ~MainWindow() override;
 
     bool openFile(const QString &path, bool activate = true);
+    void openFiles(const QStringList &paths);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -76,6 +78,7 @@ private:
     void buildToolbar();
     void rebuildRecentMenu();
     void updateStatusBar();
+    void updatePresentationOverlay(int page);
     void updateToolbarState();
     void updateWindowTitle();
     void highlightSelection(pdf::AnnotationKind kind, const QColor &color);
@@ -102,6 +105,9 @@ private:
     QLabel *m_zoomLabel;
     QLabel *m_statusLabel;
     QLabel *m_modeLabel;
+
+    QLabel *m_presentationOverlay = nullptr;
+    QTimer m_presentationOverlayTimer;
 
     QMenu *m_recentMenu;
     QAction *m_actionSave;

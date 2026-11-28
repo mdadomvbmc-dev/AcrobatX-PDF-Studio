@@ -17,7 +17,6 @@ public:
     Settings *settings() const { return m_settings.get(); }
 
     void applyTheme();
-    void openFilesFromCommandLine();
 
 signals:
     void filesRequested(const QStringList &paths);

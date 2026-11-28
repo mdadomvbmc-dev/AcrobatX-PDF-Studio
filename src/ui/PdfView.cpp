@@ -380,7 +380,12 @@ void PdfView::extractSelection()
     if (!m_document || !m_selection.active || m_selection.page < 0)
         return;
 
-    const QRectF selRect = QRectF(m_selection.anchor, m_selection.head).normalized();
+    const geometry::PageSlot *slot = slotForPage(m_selection.page);
+    if (!slot)
+        return;
+    const QPointF pageAnchor = viewToPagePoint(*slot, m_selection.anchor);
+    const QPointF pageHead = viewToPagePoint(*slot, m_selection.head);
+    const QRectF selRect = QRectF(pageAnchor, pageHead).normalized();
     const pdf::PageText text = m_document->extractText(m_selection.page);
 
     for (const pdf::TextBlock &block : text.blocks) {
@@ -403,6 +408,33 @@ void PdfView::extractSelection()
 
     if (!m_selection.text.isEmpty())
         emit selectionChanged(true);
+}
+
+void PdfView::selectAllText()
+{
+    if (!m_document || m_layout.pageSlots.empty())
+        return;
+
+    m_selection = SelectionState();
+    m_selection.page = m_currentPage;
+
+    const pdf::PageText text = m_document->extractText(m_currentPage);
+    QString pageText;
+    for (const pdf::TextBlock &block : text.blocks) {
+        for (const pdf::TextLine &line : block.lines) {
+            for (const pdf::TextChar &ch : line.chars) {
+                m_selection.quads.push_back(ch.quad);
+                pageText.append(QChar(ch.code));
+            }
+            pageText.append(QLatin1Char('\n'));
+        }
+    }
+    m_selection.text = pageText;
+
+    if (!m_selection.text.trimmed().isEmpty()) {
+        emit selectionChanged(true);
+        viewport()->update();
+    }
 }
 
 void PdfView::paintEvent(QPaintEvent *)
@@ -453,6 +485,54 @@ void PdfView::paintPage(QPainter &painter, const PageSlot &slot)
     painter.restore();
 }
 
+const geometry::PageSlot *PdfView::slotForPage(int page) const
+{
+    for (const PageSlot &slot : m_layout.pageSlots) {
+        if (slot.pageIndex == page)
+            return &slot;
+    }
+    return nullptr;
+}
+
+QPointF PdfView::pageToViewPoint(const PageSlot &slot, const QPointF &pagePoint) const
+{
+    const QPointF scaled(pagePoint.x() * m_zoom, pagePoint.y() * m_zoom);
+    const QRectF &rect = slot.rect;
+    switch (m_rotation) {
+    case 90:
+        return rect.topLeft() + QPointF(rect.width() - scaled.y(), scaled.x());
+    case 180:
+        return rect.topLeft() + QPointF(rect.width() - scaled.x(), rect.height() - scaled.y());
+    case 270:
+        return rect.topLeft() + QPointF(scaled.y(), rect.height() - scaled.x());
+    default:
+        return rect.topLeft() + scaled;
+    }
+}
+
+QRectF PdfView::pageToViewRect(const PageSlot &slot, const QRectF &pageRect) const
+{
+    const QPointF a = pageToViewPoint(slot, pageRect.topLeft());
+    const QPointF b = pageToViewPoint(slot, pageRect.bottomRight());
+    return QRectF(a, b).normalized();
+}
+
+QPointF PdfView::viewToPagePoint(const PageSlot &slot, const QPointF &viewPoint) const
+{
+    const QRectF &rect = slot.rect;
+    const QPointF rel = viewPoint - rect.topLeft();
+    switch (m_rotation) {
+    case 90:
+        return QPointF(rel.y(), rect.width() - rel.x()) / m_zoom;
+    case 180:
+        return QPointF(rect.width() - rel.x(), rect.height() - rel.y()) / m_zoom;
+    case 270:
+        return QPointF(rect.height() - rel.y(), rel.x()) / m_zoom;
+    default:
+        return rel / m_zoom;
+    }
+}
+
 void PdfView::paintOverlays(QPainter &painter, const PageSlot &slot)
 {
     const QPointF scrollOffset(horizontalScrollBar()->value(), verticalScrollBar()->value());
@@ -462,14 +542,16 @@ void PdfView::paintOverlays(QPainter &painter, const PageSlot &slot)
         if (hit.page != slot.pageIndex)
             continue;
         for (const QRectF &quad : hit.quads)
-            painter.fillRect(quad.translated(pageOrigin), QColor(255, 210, 60, 90));
+            painter.fillRect(pageToViewRect(slot, quad).translated(-scrollOffset),
+                             QColor(255, 210, 60, 90));
     }
 
     if (m_activeMatch >= 0 && m_activeMatch < int(m_searchHits.size())) {
         const pdf::PageHit &hit = m_searchHits[size_t(m_activeMatch)];
         if (hit.page == slot.pageIndex) {
             for (const QRectF &quad : hit.quads)
-                painter.fillRect(quad.translated(pageOrigin), QColor(255, 150, 20, 120));
+                painter.fillRect(pageToViewRect(slot, quad).translated(-scrollOffset),
+                                 QColor(255, 150, 20, 120));
         }
     }
 
@@ -477,7 +559,7 @@ void PdfView::paintOverlays(QPainter &painter, const PageSlot &slot)
         painter.setBrush(QColor(70, 130, 220, 80));
         painter.setPen(Qt::NoPen);
         for (const QRectF &quad : m_selection.quads)
-            painter.drawRect(quad.translated(pageOrigin));
+            painter.drawRect(pageToViewRect(slot, quad).translated(-scrollOffset));
     } else if (m_selection.active && m_selection.dragging && m_selection.page == slot.pageIndex) {
         const QRectF selRect = QRectF(m_selection.anchor, m_selection.head).normalized();
         painter.setBrush(QColor(70, 130, 220, 40));
