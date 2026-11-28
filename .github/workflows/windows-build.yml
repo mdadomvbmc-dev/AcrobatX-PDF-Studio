@@ -21,10 +21,12 @@ jobs:
         include:
           - arch: x64
             qt_arch: win64_mingw73
+            qt_dir: mingw73_64
             qt_tool_variant: qt.tools.win64_mingw730
             mingw_dir: mingw730_64
           - arch: x86
             qt_arch: win32_mingw73
+            qt_dir: mingw73_32
             qt_tool_variant: qt.tools.win32_mingw730
             mingw_dir: mingw730_32
 
@@ -38,7 +40,7 @@ jobs:
           python -m pip install --quiet aqtinstall==3.1.18
           python -m aqt install-qt windows desktop ${{ env.QT_VERSION }} ${{ matrix.qt_arch }} --outputdir D:\Qt
           python -m aqt install-tool windows desktop tools_mingw ${{ matrix.qt_tool_variant }} --outputdir D:\Qt
-          echo "QTDIR=D:\Qt\${{ env.QT_VERSION }}\${{ matrix.qt_arch }}" | Out-File -FilePath $env:GITHUB_ENV -Append
+          echo "QTDIR=D:\Qt\${{ env.QT_VERSION }}\${{ matrix.qt_dir }}" | Out-File -FilePath $env:GITHUB_ENV -Append
           echo "MINGW=D:\Qt\Tools\${{ matrix.mingw_dir }}" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Download MuPDF ${{ env.MUPDF_VERSION }} source (pinned)
@@ -77,15 +79,6 @@ jobs:
         run: |
           python -m pip install --quiet Pillow==10.4.0
           python tools/generate_icons.py
-
-      - name: Diagnose tool versions and Qt layout
-        shell: pwsh
-        run: |
-          cmake --version
-          Get-ChildItem "$env:QTDIR" | Select-Object -ExpandProperty Name
-          Write-Host "--- lib/cmake ---"
-          if (Test-Path "$env:QTDIR\lib\cmake") { Get-ChildItem "$env:QTDIR\lib\cmake" | Select-Object -First 40 -ExpandProperty Name }
-          else { Write-Host "NO lib/cmake DIRECTORY" }
 
       - name: Configure application (CMake)
         shell: pwsh
