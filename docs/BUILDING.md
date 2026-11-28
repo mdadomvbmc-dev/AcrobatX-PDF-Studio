@@ -36,6 +36,10 @@ Requirements: Windows 7 SP1+ x64, CMake ≥ 3.16, MSYS2/MinGW-w64 GCC 7.3 or new
 Qt 5.12.x (mingw73 build), MuPDF 1.24.11 static libs.
 
 ```bat
+:: Generate the icon assets (one-time; requires Python 3.8+ and Pillow)
+pip install Pillow
+python tools\generate_icons.py
+
 :: Build MuPDF (from the mupdf-1.24.11-source directory)
 set PATH=C:\msys64\usr\bin;C:\msys64\mingw64\bin;%PATH%
 make shared=no HAVE_X11=no HAVE_GLUT=no HAVE_LEPTONICA=no HAVE_TESSERACT=no libs
